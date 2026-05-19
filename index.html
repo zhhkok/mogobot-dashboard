@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mogobot Dashboard</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #16161e;
+    --surface2: #1e1e2a;
+    --border: #2a2a3a;
+    --accent: #7c6cfc;
+    --accent2: #c678dd;
+    --green: #98c379;
+    --yellow: #e5c07b;
+    --red: #e06c75;
+    --blue: #61afef;
+    --cyan: #56b6c2;
+    --ink: #abb2bf;
+    --ink-muted: #5c6370;
+    --ink-bright: #e6e6e8;
+    --radius: 10px;
+    --radius-sm: 6px;
+    font-size: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .bot-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(124,108,252,0.35);
+  }
+
+  header h1 { font-size: 20px; font-weight: 700; color: var(--ink-bright); }
+  header p { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .live-label { font-size: 11px; color: var(--green); margin-left: 6px; margin-right: 4px; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .badge-green { background: rgba(152,195,121,0.15); color: var(--green); }
+  .badge-yellow { background: rgba(229,192,123,0.15); color: var(--yellow); }
+  .badge-red { background: rgba(224,108,117,0.15); color: var(--red); }
+  .badge-blue { background: rgba(97,175,239,0.15); color: var(--blue); }
+  .badge-purple { background: rgba(124,108,252,0.15); color: var(--accent); }
+  .badge-muted { background: rgba(92,99,112,0.2); color: var(--ink-muted); }
+
+  /* Task list */
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .task-item:first-child { padding-top: 0; }
+
+  .task-icon {
+    width: 28px; height: 28px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .task-name { font-size: 13px; color: var(--ink-bright); font-weight: 500; }
+  .task-meta { font-size: 11px; color: var(--ink-muted); margin-top: 3px; }
+
+  .task-status { margin-left: auto; flex-shrink: 0; margin-top: 2px; }
+
+  /* Sessions */
+  .session-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .session-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .session-item:first-child { padding-top: 0; }
+
+  .session-title { font-size: 13px; color: var(--ink-bright); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-sub { font-size: 11px; color: var(--ink-muted); margin-top: 3px; display: flex; gap: 10px; align-items: center; }
+
+  /* Stat cards row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-value { font-size: 26px; font-weight: 700; color: var(--ink-bright); line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--ink-muted); margin-top: 5px; }
+
+  /* Platform status */
+  .platform-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .platform-item:last-child { border-bottom: none; }
+  .platform-item:first-child { padding-top: 0; }
+
+  .platform-icon { font-size: 16px; width: 28px; text-align: center; }
+  .platform-name { font-size: 13px; color: var(--ink-bright); font-weight: 500; }
+  .platform-detail { font-size: 11px; color: var(--ink-muted); margin-top: 1px; }
+
+  /* Skills */
+  .skills-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .skill-tag {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--surface2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+
+  /* Wide card */
+  .col-span-2 { grid-column: span 2; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 12px;
+    padding: 16px 0;
+  }
+
+  .timestamp { color: var(--ink-muted); font-size: 11px; }
+
+  footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .col-span-2 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bot-avatar">🍄</div>
+  <div>
+    <h1>Mogobot Dashboard</h1>
+    <p>Session · Discord · Asia/Singapore</p>
+  </div>
+  <span class="live-label">LIVE</span>
+  <div class="live-dot"></div>
+</header>
+
+<!-- Stats row -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-value" style="color: var(--yellow)">3</div>
+    <div class="stat-label">Pending Requests</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color: var(--green)">0</div>
+    <div class="stat-label">Active Cron Jobs</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color: var(--blue)">3</div>
+    <div class="stat-label">Recent Sessions</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color: var(--accent)">85</div>
+    <div class="stat-label">Skills Loaded</div>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- Pending Tasks -->
+  <div class="card col-span-2">
+    <div class="card-header">
+      <div class="card-title">📋 Open Requests from Mogo</div>
+      <span class="badge badge-yellow">3 pending</span>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon" style="background: rgba(229,192,123,0.12)">🍄</div>
+      <div>
+        <div class="task-name">Mushroom-themed logo for Mogobot profile picture</div>
+        <div class="task-meta">Design · ComfyUI image gen · Session: Mushroom Logo Design #2</div>
+      </div>
+      <div class="task-status"><span class="badge badge-yellow">In queue</span></div>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon" style="background: rgba(97,175,239,0.12)">🏠</div>
+      <div>
+        <div class="task-name">3D model of condo from floor plan image</div>
+        <div class="task-meta">Three.js / 3D modelling · Waiting for image upload · Session: 3D Condo Interior Design</div>
+      </div>
+      <div class="task-status"><span class="badge badge-blue">Waiting on you</span></div>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon" style="background: rgba(124,108,252,0.12)">📊</div>
+      <div>
+        <div class="task-name">Build this Mogobot Dashboard</div>
+        <div class="task-meta">Design · HTML · Current session</div>
+      </div>
+      <div class="task-status"><span class="badge badge-green">In progress</span></div>
+    </div>
+  </div>
+
+  <!-- Connected Platforms -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🔌 Connected Platforms</div>
+      <span class="badge badge-green">All online</span>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">💬</div>
+      <div>
+        <div class="platform-name">Discord</div>
+        <div class="platform-detail">Home · #general · Active now</div>
+      </div>
+      <span class="badge badge-green" style="margin-left:auto">✓ Live</span>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">✈️</div>
+      <div>
+        <div class="platform-name">Telegram</div>
+        <div class="platform-detail">Connected</div>
+      </div>
+      <span class="badge badge-green" style="margin-left:auto">✓ Live</span>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">💻</div>
+      <div>
+        <div class="platform-name">Local (WSL)</div>
+        <div class="platform-detail">/home/zhihao · hermes-agent</div>
+      </div>
+      <span class="badge badge-green" style="margin-left:auto">✓ Active</span>
+    </div>
+  </div>
+
+  <!-- Recent Sessions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🕐 Recent Sessions</div>
+    </div>
+
+    <div class="session-item">
+      <div class="session-title">Mushroom Logo Design #2</div>
+      <div class="session-sub">
+        <span>discord</span>
+        <span class="badge badge-yellow">Incomplete</span>
+        <span class="timestamp">Today</span>
+      </div>
+    </div>
+
+    <div class="session-item">
+      <div class="session-title">3D Condo Interior Design Planning</div>
+      <div class="session-sub">
+        <span>discord · 41 msgs</span>
+        <span class="badge badge-blue">Waiting</span>
+        <span class="timestamp">Today</span>
+      </div>
+    </div>
+
+    <div class="session-item">
+      <div class="session-title">Connecting Hermes to Discord</div>
+      <div class="session-sub">
+        <span>cli · 30 msgs</span>
+        <span class="badge badge-green">Done</span>
+        <span class="timestamp">Today</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scheduled Jobs -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">⏰ Scheduled Cron Jobs</div>
+      <span class="badge badge-muted">0 active</span>
+    </div>
+    <div class="empty-state">
+      No cron jobs scheduled yet.<br>
+      <span style="margin-top:6px; display:block">Ask me to schedule recurring tasks!</span>
+    </div>
+  </div>
+
+  <!-- Active Skills -->
+  <div class="card col-span-2">
+    <div class="card-header">
+      <div class="card-title">🧠 Available Skills (85 total)</div>
+    </div>
+    <div class="skills-wrap">
+      <span class="skill-tag">🎨 claude-design</span>
+      <span class="skill-tag">🖼 comfyui</span>
+      <span class="skill-tag">🧊 threejs-3d-html</span>
+      <span class="skill-tag">🗺 architecture-diagram</span>
+      <span class="skill-tag">✏️ excalidraw</span>
+      <span class="skill-tag">🎵 audiocraft</span>
+      <span class="skill-tag">🤖 claude-code</span>
+      <span class="skill-tag">🔬 arxiv</span>
+      <span class="skill-tag">📧 himalaya</span>
+      <span class="skill-tag">📓 obsidian</span>
+      <span class="skill-tag">📊 airtable</span>
+      <span class="skill-tag">🔗 notion</span>
+      <span class="skill-tag">📋 linear</span>
+      <span class="skill-tag">📝 google-workspace</span>
+      <span class="skill-tag">🎮 minecraft-server</span>
+      <span class="skill-tag">🐙 github-pr-workflow</span>
+      <span class="skill-tag">🔍 codebase-inspection</span>
+      <span class="skill-tag">🛡 requesting-code-review</span>
+      <span class="skill-tag">🧪 test-driven-development</span>
+      <span class="skill-tag">🎯 dspy</span>
+      <span class="skill-tag">🦙 llama-cpp</span>
+      <span class="skill-tag">⚡ vllm</span>
+      <span class="skill-tag">🌡 huggingface-hub</span>
+      <span class="skill-tag">💡 ideation</span>
+      <span class="skill-tag">🐦 xurl (X/Twitter)</span>
+      <span class="skill-tag">🎵 spotify</span>
+      <span class="skill-tag">📺 youtube-content</span>
+      <span class="skill-tag">+ 57 more…</span>
+    </div>
+  </div>
+
+  <!-- System Info -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🖥 System</div>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">🐧</div>
+      <div>
+        <div class="platform-name">WSL (Ubuntu)</div>
+        <div class="platform-detail">/home/zhihao</div>
+      </div>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">🤖</div>
+      <div>
+        <div class="platform-name">Model</div>
+        <div class="platform-detail">claude-sonnet-4.6 · Copilot</div>
+      </div>
+    </div>
+
+    <div class="platform-item">
+      <div class="platform-icon">🌏</div>
+      <div>
+        <div class="platform-name">Timezone</div>
+        <div class="platform-detail">Asia/Singapore (UTC+8)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Steps / Tips -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">💡 Pick up where we left off</div>
+    </div>
+
+    <div class="task-item" style="padding-top:0">
+      <div class="task-icon" style="background: rgba(97,175,239,0.12)">🏠</div>
+      <div>
+        <div class="task-name">Send your condo floor plan</div>
+        <div class="task-meta">Drop the image here — I'll build the 3D model</div>
+      </div>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon" style="background: rgba(229,192,123,0.12)">🍄</div>
+      <div>
+        <div class="task-name">Generate the mushroom logo</div>
+        <div class="task-meta">Say "generate the logo now" to kick it off</div>
+      </div>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon" style="background: rgba(152,195,121,0.12)">⏰</div>
+      <div>
+        <div class="task-name">Schedule a reminder or daily brief</div>
+        <div class="task-meta">Ask me to run something on a schedule</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Mogobot · Hermes Agent · Last updated <span id="ts"></span>
+</footer>
+
+<script>
+  const d = new Date();
+  document.getElementById('ts').textContent = d.toLocaleString('en-SG', {
+    timeZone: 'Asia/Singapore',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+</script>
+</body>
+</html>
